@@ -23,6 +23,8 @@ uv sync
 uv run python -m todo_app.main --port 8000
 ```
 
+HTTP 请求须带唯一的 `Host`。默认接受 `127.0.0.1:8000` 和 `localhost:8000`。自定义监听时，请使用配置的主机名或实际绑定的 IP 及端口。HTML 页面禁止被其他页面嵌入。服务同时处理至多 32 个连接，每个连接须在进入 HTTP 处理后的 10 秒内读完请求头和请求体。
+
 可以新增、勾选、编辑、删除和筛选待办。默认模式会把修改写入文件，刷新页面或重启服务不会清空列表。打开 <http://127.0.0.1:8000/?store=memory> 可以使用不请求 API 的内存模式，刷新页面会清空该模式的列表。
 
 环境变量 `TODO_DATA_DIR` 指定存储目录，默认是相对当前工作目录的 `data`。`TODO_STORAGE` 默认为 `sqlite`，使用 `<TODO_DATA_DIR>/todos.db`。设置 `TODO_STORAGE=text` 则读写同目录下的 `todos.txt`。

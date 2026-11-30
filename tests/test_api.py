@@ -140,6 +140,7 @@ def test_static_files_with_query_and_head(server, request_http):
     status, headers, content = request_http("GET", "/?store=memory")
     assert (status, content) == (200, expected)
     assert headers["Content-Type"] == "text/html; charset=utf-8"
+    assert headers["Content-Security-Policy"] == "frame-ancestors 'none'"
     status, headers, content = request_http("HEAD", "/js/store-api.js")
     assert (status, content) == (200, b"")
     assert headers["Content-Type"] == "text/javascript; charset=utf-8"

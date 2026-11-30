@@ -1,10 +1,14 @@
 import json
 import re
+import socket
 import traceback
+from contextlib import suppress
 from dataclasses import asdict
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import BoundedSemaphore, Timer
+from time import monotonic
 from urllib.parse import unquote, urlsplit
 
 from todo_app.domain import NotFoundError, ValidationError
@@ -13,6 +17,8 @@ from todo_app.service import TodoService
 _TODOS = "/api/todos"
 _TODO_ITEM = re.compile(r"/api/todos/([1-9][0-9]*)")
 _MAX_BODY_BYTES = 65536
+_MAX_CONNECTIONS = 32
+_REQUEST_TIMEOUT_SECONDS = 10
 _CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -36,10 +42,61 @@ def _reject_constant(value: str) -> None:
 class _TodoHTTPServer(ThreadingHTTPServer):
     service: TodoService
     web_root: Path
+    allowed_hosts: set[str]
+
+    def __init__(self, server_address, handler):
+        self._connection_slots = BoundedSemaphore(_MAX_CONNECTIONS)
+        super().__init__(server_address, handler)
+
+    def process_request(self, request, client_address):
+        if not self._connection_slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self._connection_slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._connection_slots.release()
 
 
 class _Handler(BaseHTTPRequestHandler):
     server: _TodoHTTPServer
+    timeout = _REQUEST_TIMEOUT_SECONDS
+
+    def handle(self) -> None:
+        # A socket timeout alone restarts on each read and cannot bound the whole request.
+        self._read_deadline = monotonic() + self.timeout
+        timer = Timer(self.timeout, self._stop_reading)
+        timer.daemon = True
+        timer.start()
+        try:
+            super().handle()
+        finally:
+            timer.cancel()
+            timer.join()
+
+    def _stop_reading(self) -> None:
+        with suppress(OSError):
+            self.connection.shutdown(socket.SHUT_RD)
+
+    def parse_request(self) -> bool:
+        if not super().parse_request():
+            return False
+        if monotonic() >= self._read_deadline:
+            self.close_connection = True
+            return False
+        hosts = [] if self.request_version == "HTTP/0.9" else self.headers.get_all("Host", [])
+        if len(hosts) != 1 or hosts[0].strip(" \t").lower() not in self.server.allowed_hosts:
+            self.close_connection = True
+            self._error(400, "bad_request", "Host 必须匹配服务的访问地址")
+            return False
+        return True
 
     def _send(
         self,
@@ -56,6 +113,8 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
         if content_type is not None:
             self.send_header("Content-Type", content_type)
+        if content_type == _CONTENT_TYPES[".html"]:
+            self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
@@ -89,6 +148,8 @@ class _Handler(BaseHTTPRequestHandler):
             raise _RequestError(415, "unsupported_media_type", "请求体必须为 application/json")
         try:
             body = self.rfile.read(length)
+            if monotonic() >= self._read_deadline:
+                raise TimeoutError
             if len(body) != length:
                 raise ValueError("Incomplete body")
             data = json.loads(body.decode("utf-8"), parse_constant=_reject_constant)
@@ -163,7 +224,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._error(422, "validation", error.message)
         except NotFoundError as error:
             self._error(404, "not_found", str(error))
-        except (BrokenPipeError, ConnectionResetError):
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
             self.close_connection = True
         except Exception as error:
             self.log_error(
@@ -186,4 +247,11 @@ def make_server(host: str, port: int, service: TodoService, web_root: Path) -> T
     server = _TodoHTTPServer((host, port), _Handler)
     server.service = service
     server.web_root = root
+    bound_host, bound_port = server.server_address
+    names = {host.lower(), bound_host} - {""}
+    if bound_host == "127.0.0.1":
+        names.add("localhost")
+    server.allowed_hosts = {f"{name}:{bound_port}" for name in names}
+    if bound_port == 80:
+        server.allowed_hosts.update(names)
     return server

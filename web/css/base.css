@@ -58,10 +58,7 @@ button {
 
 button,
 .todo-toggle {
-  transition:
-    background-color var(--transition),
-    border-color var(--transition),
-    transform var(--transition);
+  transition: transform var(--transition);
 }
 
 button:hover,
@@ -69,9 +66,11 @@ button:hover,
   background: var(--color-bg);
 }
 
-button:active,
-.todo-toggle:active {
-  transform: translateY(1px);
+@media (prefers-reduced-motion: no-preference) {
+  button:active,
+  .todo-toggle:active {
+    transform: translateY(1px);
+  }
 }
 
 :focus-visible {
@@ -166,6 +165,5 @@ button:active,
   .todo-toggle {
     animation: none;
     transition: none;
-    transform: none;
   }
 }

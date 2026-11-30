@@ -1,25 +1,39 @@
-/*
- * --color-bg：页面背景；--color-surface：面板与控件背景。
- * --color-text：正文；--color-text-muted：辅助文字；--color-border：边框。
- * --color-primary：主操作与当前筛选；--color-on-primary：主操作文字。
- * --color-danger：错误与删除操作；--color-done：已完成标题。
- * --color-focus：焦点光标；--radius：圆角；--shadow：面板阴影。
- * --font-family：系统字体；--font-size：基础字号；--space：间距单位。
- */
 :root {
-  --color-bg: #f6f6f6;
+  color-scheme: light dark;
+  --color-bg: #eef2ff;
   --color-surface: #fff;
-  --color-text: #202020;
-  --color-text-muted: #595959;
-  --color-border: #8a8a8a;
-  --color-primary: #262626;
+  --color-text: #192340;
+  --color-text-muted: #505e77;
+  --color-border: #7786a1;
+  --color-primary: #4338ca;
+  --color-primary-hover: #3730a3;
   --color-on-primary: #fff;
-  --color-danger: #a12020;
-  --color-done: #595959;
-  --color-focus: #222;
-  --radius: 0.25rem;
-  --shadow: none;
-  --font-family: system-ui, sans-serif;
+  --color-danger: #a42042;
+  --color-done: #376257;
+  --color-focus: #6240c3;
+  --color-divider: #e0e6f2;
+  --radius: 0.75rem;
+  --shadow: 0 1rem 3rem #283b6724;
+  --font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-size: 1rem;
   --space: 0.5rem;
+  --transition: 150ms ease;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #101427;
+    --color-surface: #1b2239;
+    --color-text: #eef2ff;
+    --color-text-muted: #b3bfd7;
+    --color-border: #6a7a95;
+    --color-primary: #b9b5ff;
+    --color-primary-hover: #d1ceff;
+    --color-on-primary: #211951;
+    --color-danger: #ff9bad;
+    --color-done: #9acbba;
+    --color-focus: #c3a8ff;
+    --color-divider: #323c56;
+    --shadow: 0 1rem 3rem #0006;
+  }
 }

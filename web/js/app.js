@@ -7,10 +7,13 @@ import {
   removeTodo,
   replaceTodo,
 } from "./todo-logic.js";
+import { createApiStore } from "./store-api.js";
 import { createMemoryStore } from "./store-memory.js";
 import { createView } from "./view.js";
 
-const store = createMemoryStore();
+const store = new URLSearchParams(location.search).get("store") === "memory"
+  ? createMemoryStore()
+  : createApiStore();
 const state = { todos: [], filter: "all" };
 const messages = {
   empty: "标题不能为空",

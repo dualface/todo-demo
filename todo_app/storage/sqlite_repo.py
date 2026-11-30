@@ -79,6 +79,11 @@ class SqliteTodoRepository:
             conn.execute("BEGIN IMMEDIATE")
             if conn.execute("SELECT 1 FROM todos LIMIT 1").fetchone() is not None:
                 raise StorageError("目标数据库已有待办，未导入")
+            used_sequence = conn.execute(
+                "SELECT 1 FROM sqlite_sequence WHERE name = ? AND seq > ?", ("todos", 0)
+            ).fetchone()
+            if used_sequence is not None:
+                raise StorageError("目标数据库曾分配过待办 ID，未导入")
             conn.executemany(
                 "INSERT INTO todos (id, title, done) VALUES (?, ?, ?)",
                 ((todo.id, todo.title, todo.done) for todo in todos),

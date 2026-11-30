@@ -28,11 +28,11 @@ def test_migration_preserves_todos_sequence_and_source(data_dir):
     source.delete(highest.id)
     text_file = data_dir / "todos.txt"
     original = text_file.read_bytes()
+    repository = SqliteTodoRepository(data_dir)
 
     result = run_migration(data_dir)
     assert result.returncode == 0, result.stderr
     assert "2" in result.stdout
-    repository = SqliteTodoRepository(data_dir)
     assert repository.list_all() == [first, Todo(third.id, third.title, True)]
     assert repository.add("迁移后新增").id == highest.id + 1
 
@@ -43,6 +43,29 @@ def test_migration_preserves_todos_sequence_and_source(data_dir):
     assert "已有待办" in result.stderr
     assert database.read_bytes() == before_retry
     assert text_file.read_bytes() == original
+
+
+def test_migration_rejects_a_previously_used_empty_database(data_dir):
+    first = TextTodoRepository(data_dir).add("原始待办")
+    text_file = data_dir / "todos.txt"
+    original_text = text_file.read_bytes()
+    result = run_migration(data_dir)
+    assert result.returncode == 0, result.stderr
+
+    repository = SqliteTodoRepository(data_dir)
+    second = repository.add("迁移后新增")
+    assert repository.delete(first.id)
+    assert repository.delete(second.id)
+    database = data_dir / "todos.db"
+    original_database = database.read_bytes()
+
+    result = run_migration(data_dir)
+    assert result.returncode == 1
+    assert "曾分配过待办 ID" in result.stderr
+    assert database.read_bytes() == original_database
+    assert text_file.read_bytes() == original_text
+    assert repository.list_all() == []
+    assert repository.add("清空后新增").id == second.id + 1
 
 
 def test_missing_source_leaves_database_uncreated(data_dir):

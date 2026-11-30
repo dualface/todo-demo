@@ -69,13 +69,14 @@ function withTitle(raw, action) {
 }
 
 function change(action) {
+  // Clear on submission so queued actions don't hide earlier request failures.
+  view.clearMessage();
   const run = () => applyChange(action);
   pendingChange = pendingChange.then(run, run);
   return pendingChange;
 }
 
 async function applyChange(action) {
-  view.clearMessage();
   try {
     await action();
   } catch (error) {

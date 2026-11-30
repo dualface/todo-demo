@@ -7,11 +7,15 @@ import {
   removeTodo,
   replaceTodo,
 } from "./todo-logic.js";
+import { createApiStore } from "./store-api.js";
 import { createMemoryStore } from "./store-memory.js";
 import { createView } from "./view.js";
 
-const store = createMemoryStore();
+const store = new URLSearchParams(location.search).get("store") === "memory"
+  ? createMemoryStore()
+  : createApiStore();
 const state = { todos: [], filter: "all" };
+let pendingChange = Promise.resolve();
 const messages = {
   empty: "标题不能为空",
   too_long: "标题不能超过 200 个字符",
@@ -64,8 +68,15 @@ function withTitle(raw, action) {
   return action(normalized.title);
 }
 
-async function change(action) {
+function change(action) {
+  // Clear on submission so queued actions don't hide earlier request failures.
   view.clearMessage();
+  const run = () => applyChange(action);
+  pendingChange = pendingChange.then(run, run);
+  return pendingChange;
+}
+
+async function applyChange(action) {
   try {
     await action();
   } catch (error) {

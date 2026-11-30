@@ -15,6 +15,7 @@ const store = new URLSearchParams(location.search).get("store") === "memory"
   ? createMemoryStore()
   : createApiStore();
 const state = { todos: [], filter: "all" };
+let pendingChange = Promise.resolve();
 const messages = {
   empty: "标题不能为空",
   too_long: "标题不能超过 200 个字符",
@@ -67,7 +68,13 @@ function withTitle(raw, action) {
   return action(normalized.title);
 }
 
-async function change(action) {
+function change(action) {
+  const run = () => applyChange(action);
+  pendingChange = pendingChange.then(run, run);
+  return pendingChange;
+}
+
+async function applyChange(action) {
   view.clearMessage();
   try {
     await action();

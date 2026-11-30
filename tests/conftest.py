@@ -5,9 +5,10 @@ import pytest
 
 from todo_app.api import make_server
 from todo_app.service import TodoService
+from todo_app.storage.sqlite_repo import SqliteTodoRepository
 from todo_app.storage.text_repo import TextTodoRepository
 
-REPOSITORY_FACTORIES = [("text", TextTodoRepository)]
+REPOSITORY_FACTORIES = [("text", TextTodoRepository), ("sqlite", SqliteTodoRepository)]
 
 
 @pytest.fixture

@@ -25,9 +25,21 @@ uv run python -m todo_app.main --port 8000
 
 可以新增、勾选、编辑、删除和筛选待办。默认模式会把修改写入文件，刷新页面或重启服务不会清空列表。打开 <http://127.0.0.1:8000/?store=memory> 可以使用不请求 API 的内存模式，刷新页面会清空该模式的列表。
 
-环境变量 `TODO_DATA_DIR` 指定存储目录，默认是相对当前工作目录的 `data`。`TODO_STORAGE` 指定存储实现，目前只支持默认值 `text`。
+环境变量 `TODO_DATA_DIR` 指定存储目录，默认是相对当前工作目录的 `data`。`TODO_STORAGE` 默认为 `sqlite`，使用 `<TODO_DATA_DIR>/todos.db`。设置 `TODO_STORAGE=text` 则读写同目录下的 `todos.txt`。
 
 `<TODO_DATA_DIR>/todos.txt` 为 UTF-8 纯文本，使用 LF 换行。首行为 `#todo-text v1 next_id=<N>`，`N` 是下一次分配的 ID。其余行按 ID 升序排列，格式为 `<id>\t<0|1>\t<转义后的标题>`，字段之间是真正的制表符。标题中的反斜杠、制表符、换行和回车分别转义为 `\\`、`\t`、`\n` 和 `\r`。服务支持同一进程内的并发请求，不支持多个服务进程同时写同一数据目录。
+
+### 从纯文本升级到 SQLite
+
+先停止服务 → 运行迁移命令 → 再启动服务。`<目录>` 请替换为原来存放 `todos.txt` 的目录，默认是 `data`。
+
+```bash
+uv run python -m todo_app.storage.migrate_text_to_sqlite --data-dir <目录>
+```
+
+迁移会保留旧待办的 ID、标题和完成状态，不修改或删除 `todos.txt`。如果 `todos.db` 已有待办，命令会拒绝导入。迁移成功后，使用同一数据目录以默认模式启动服务。
+
+如需回滚，先停服，再设置 `TODO_STORAGE=text` 启动。迁移后新写入的数据只在 `todos.db` 中，回滚到纯文本时看不到这些数据。
 
 ## HTTP 接口
 
@@ -44,7 +56,7 @@ uv run python -m todo_app.main --port 8000
 
 ## 分层与仓储接口
 
-`todo_app/main.py` 组装 HTTP 表现层 `api.py`、逻辑层 `domain.py` 与 `service.py`、数据层接口 `repository.py` 以及纯文本实现 `storage/text_repo.py`。`TodoRepository` 定义以下方法。
+`todo_app/main.py` 组装 HTTP 表现层 `api.py`、逻辑层 `domain.py` 与 `service.py`、数据层接口 `repository.py` 及 SQLite 和纯文本仓储。`TodoRepository` 定义以下方法。
 
 | 方法 | 约定 |
 | --- | --- |

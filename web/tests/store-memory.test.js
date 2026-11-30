@@ -31,3 +31,25 @@ test("the store rejects invalid titles and missing IDs with codes", async () => 
   await assert.rejects(store.remove(999), notFound);
   assert.deepEqual(await store.list(), [todo]);
 });
+
+test("update rejects invalid patches without changing the todo", async () => {
+  const store = createMemoryStore();
+  const { id } = await store.create("读书");
+  const original = await store.update(id, { done: true });
+
+  for (const patch of [
+    null,
+    undefined,
+    [],
+    "false",
+    { title: "不应保存", done: "false" },
+    { done: null },
+    { done: undefined },
+  ]) {
+    await assert.rejects(store.update(id, patch), { name: "Error", code: "validation" });
+    assert.deepEqual(await store.list(), [original]);
+  }
+
+  const updated = await store.update(id, { title: "看书", done: false });
+  assert.deepEqual(updated, { id, title: "看书", done: false });
+});

@@ -32,12 +32,22 @@ export function createMemoryStore() {
 
     async update(id, patch) {
       const todo = find(id);
-      if (Object.hasOwn(patch, "title")) checkTitle(patch.title);
-      const updated = {
-        id,
-        title: patch.title ?? todo.title,
-        done: patch.done ?? todo.done,
-      };
+      if (patch === null || typeof patch !== "object" || Array.isArray(patch)) {
+        throw storeError("validation", "更新内容必须是对象");
+      }
+      const updated = { ...todo };
+      if (Object.hasOwn(patch, "title")) {
+        const { title } = patch;
+        checkTitle(title);
+        updated.title = title;
+      }
+      if (Object.hasOwn(patch, "done")) {
+        const { done } = patch;
+        if (typeof done !== "boolean") {
+          throw storeError("validation", "完成状态必须是布尔值");
+        }
+        updated.done = done;
+      }
       todos.set(id, updated);
       return { ...updated };
     },

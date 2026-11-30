@@ -37,7 +37,7 @@ uv run python -m todo_app.main --port 8000
 uv run python -m todo_app.storage.migrate_text_to_sqlite --data-dir <目录>
 ```
 
-迁移会保留旧待办的 ID、标题和完成状态，不修改或删除 `todos.txt`。如果 `todos.db` 已有待办，命令会拒绝导入。迁移成功后，使用同一数据目录以默认模式启动服务。
+迁移会保留旧待办的 ID、标题和完成状态，不修改或删除 `todos.txt`。如果 `todos.db` 已有待办或已记录历史 ID，即使列表现已清空，命令也会拒绝导入。迁移成功后，使用同一数据目录以默认模式启动服务。
 
 如需回滚，先停服，再设置 `TODO_STORAGE=text` 启动。迁移后新写入的数据只在 `todos.db` 中，回滚到纯文本时看不到这些数据。
 

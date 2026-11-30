@@ -1,0 +1,108 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: var(--font-size) / 1.5 var(--font-family);
+}
+
+.app {
+  max-width: 40rem;
+  margin: calc(4 * var(--space)) auto;
+  padding: calc(3 * var(--space));
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.app h1 {
+  margin: 0 0 calc(2 * var(--space));
+}
+
+#new-todo-form,
+.filters,
+.todo {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+}
+
+.filters {
+  flex-wrap: wrap;
+  margin-top: calc(2 * var(--space));
+}
+
+button,
+#new-todo-title,
+.todo-edit {
+  padding: var(--space);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+#new-todo-title,
+.todo-title,
+.todo-edit {
+  flex: 1;
+  min-width: 0;
+}
+
+.todo-title {
+  overflow-wrap: anywhere;
+}
+
+.add-button,
+.filters [aria-pressed="true"] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}
+
+#todo-list {
+  padding: 0;
+  list-style: none;
+}
+
+.todo {
+  padding: var(--space) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.todo.is-done .todo-title {
+  color: var(--color-done);
+  text-decoration: line-through;
+}
+
+.todo.is-editing .edit-button {
+  display: none;
+}
+
+#status {
+  margin-top: var(--space);
+}
+
+#status,
+.delete-button {
+  color: var(--color-danger);
+}
+
+.empty,
+.summary {
+  color: var(--color-text-muted);
+}
